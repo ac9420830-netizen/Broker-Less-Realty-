@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BROKER-LESS REALTY</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 100%);
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            font-weight: 700;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 12px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            border-radius: 6px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #FFA500;
+        }
+
+        /* Loading Screen */
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 50%, #1a1a1a 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+
+        .loader {
+            width: 100px;
+            height: 100px;
+            border: 10px solid rgba(255, 255, 255, 0.1);
+            border-top: 10px solid #FFD700;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #FFD700;
+            font-size: 28px;
+            margin-top: 30px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        /* Navigation */
+        nav {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .logo {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+            gap: 0;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .logo-text {
+            font-family: 'Georgia', serif;
+            font-size: 22px;
+            color: #1a1a1a;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .logo-subtitle {
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 9px;
+            color: #1a1a1a;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-top: 2px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 35px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            color: #FFD700;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s;
+            cursor: pointer;
+            padding: 10px 18px;
+            border-radius: 6px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .nav-links a:hover {
+            background: rgba(255, 215, 0, 0.2);
+            transform: translateY(-2px);
+        }
+
+        /* Pages */
+        .page {
+            display: none;
+            min-height: calc(100vh - 110px);
+            padding: 50px 20px;
+            overflow-y: auto;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* Sign In Page */
+        #signin-page {
+            background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)),
+                        url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800"><defs><pattern id="buildings" x="0" y="0" width="400" height="400" patternUnits="userSpaceOnUse"><rect x="20" y="150" width="80" height="200" fill="%23654321"/><rect x="30" y="160" width="15" height="20" fill="%23FFD700"/><rect x="50" y="160" width="15" height="20" fill="%23FFD700"/><rect x="70" y="160" width="15" height="20" fill="%23FFD700"/><rect x="30" y="190" width="15" height="20" fill="%23FFD700"/><rect x="50" y="190" width="15" height="20" fill="%23FFD700"/><rect x="70" y="190" width="15" height="20" fill="%23FFD700"/><rect x="130" y="100" width="100" height="250" fill="%238B4513"/><rect x="145" y="120" width="20" height="25" fill="%23FFE4B5"/><rect x="175" y="120" width="20" height="25" fill="%23FFE4B5"/><rect x="145" y="160" width="20" height="25" fill="%23FFE4B5"/><rect x="175" y="160" width="20" height="25" fill="%23FFE4B5"/><rect x="260" y="180" width="90" height="170" fill="%23A0522D"/><rect x="275" y="200" width="18" height="22" fill="%23F0E68C"/><rect x="300" y="200" width="18" height="22" fill="%23F0E68C"/><path d="M 60 150 L 10 100 L 110 100 Z" fill="%23DC143C"/><path d="M 180 100 L 120 50 L 240 50 Z" fill="%23B22222"/></pattern></defs><rect fill="url(%23buildings)" width="1200" height="800"/></svg>');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .signin-container {
+            max-width: 550px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 248, 248, 0.98) 100%);
+            padding: 50px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            border: 2px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .welcome-text {
+            color: #1a1a1a;
+            font-size: 32px;
+            text-align: center;
+            margin-bottom: 35px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #1a1a1a;
+            font-size: 14px;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        .form-group input:focus, .form-group textarea:focus {
+            border-color: #FFD700;
+            outline: none;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+        }
+
+        .captcha-box {
+            background: linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 100%);
+            padding: 25px;
+            border-radius: 12px;
+            margin: 25px 0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border: 2px solid #FFD700;
+        }
+
+        .captcha-code {
+            font-size: 28px;
+            font-weight: bold;
+            letter-spacing: 8px;
+            background: white;
+            padding: 12px 25px;
+            border-radius: 8px;
+            user-select: none;
+            font-style: italic;
+            text-decoration: line-through;
+            color: #1a1a1a;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .refresh-captcha {
+            cursor: pointer;
+            font-size: 24px;
+            transition: transform 0.3s;
+        }
+
+        .refresh-captcha:hover {
+            transform: rotate(180deg);
+        }
+
+        .terms-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 25px 0;
+            padding: 15px;
+            background: #f0f8ff;
+            border-radius: 8px;
+        }
+
+        .terms-checkbox input {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #1a1a1a;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(255, 215, 0, 0.6);
+        }
+
+        /* Home Page */
+        #home-page {
+            background: linear-gradient(135deg, #ffffff 0%, #f5f5f5 50%, #e8e8e8 100%);
+        }
+
+        .home-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.97) 0%, rgba(248, 248, 248, 0.97) 100%);
+            padding: 50px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            border: 2px solid #FFD700;
+        }
+
+        .hero-text {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .hero-text h1 {
+            font-size: 38px;
+            color: #1a1a1a;
+            margin-bottom: 15px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .hero-text p {
+            font-size: 17px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .search-section {
+            margin-bottom: 45px;
+            padding: 30px;
+            background: linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 100%);
+            border-radius: 8px;
+            border: 2px solid #FFD700;
+        }
+
+        .search-section h2 {
+            font-size: 22px;
+            color: #1a1a1a;
+            margin-bottom: 20px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 18px;
+            border: 2px solid #FFD700;
+            border-radius: 12px;
+            font-size: 16px;
+            background: white;
+            transition: all 0.3s;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+        }
+
+        .search-btn {
+            padding: 18px 35px;
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #1a1a1a;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 15px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 215, 0, 0.4);
+        }
+
+        .property-type-selector {
+            margin-top: 20px;
+            display: flex;
+            gap: 25px;
+        }
+
+        .property-type-selector label {
+            font-weight: 600;
+            color: #1a1a1a;
+            font-size: 14px;
+            cursor: pointer;
+            transition: color 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .property-type-selector label:hover {
+            color: #FFD700;
+        }
+
+        .property-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+            margin-top: 35px;
+        }
+
+        .property-card {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            transition: all 0.3s;
+            border: 1px solid #e0e0e0;
+        }
+
+        .property-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 40px rgba(255, 215, 0, 0.3);
+            border-color: #FFD700;
+        }
+
+        .property-image {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #1a1a1a;
+            font-size: 56px;
+        }
+
+        .property-info {
+            padding: 20px;
+        }
+
+        .property-info h3 {
+            font-size: 18px;
+            margin-bottom: 12px;
+            color: #1a1a1a;
+            font-weight: 700;
+        }
+
+        .property-info p {
+            color: #555;
+            font-size: 14px;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .property-price {
+            color: #FFA500;
+            font-size: 20px;
+            font-weight: 700;
+            margin-top: 10px;
+        }
+
+        /* Upload Pages */
+        .upload-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.97) 0%, rgba(248, 248, 248, 0.97) 100%);
+            padding: 50px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            border: 2px solid #FFD700;
+        }
+
+        .upload-container h1 {
+            font-size: 34px;
+            color: #1a1a1a;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+
+        .upload-area {
+            border: 2px dashed #FFD700;
+            border-radius: 8px;
+            padding: 50px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 100%);
+        }
+
+        .upload-area:hover {
+            background: linear-gradient(135deg, #fffacd 0%, #fff8dc 100%);
+            transform: scale(1.01);
+        }
+
+        .upload-icon {
+            font-size: 56px;
+            margin-bottom: 20px;
+        }
+
+        .upload-area p {
+            font-weight: 600;
+            font-size: 16px;
+            color: #1a1a1a;
+            letter-spacing: 0.3px;
+        }
+
+        /* Enhanced AI Assistant Styles */
+        #ai-assistant-page {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 50px 20px;
+        }
+
+        .ai-chat-container {
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 700px;
+        }
+
+        .ai-chat-header {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #1a1a1a;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .ai-chat-header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+            letter-spacing: 0.5px;
+        }
+
+        .ai-chat-header p {
+            font-size: 14px;
+            opacity: 0.9;
+            font-weight: 500;
+        }
+
+        .ai-chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .ai-message {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: flex-start;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .ai-message.user {
+            flex-direction: row-reverse;
+        }
+
+        .ai-message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+            line-height: 1.5;
+            font-size: 14px;
+        }
+
+        .ai-message.bot .ai-message-content {
+            background: white;
+            color: #333;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .ai-message.user .ai-message-content {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #1a1a1a;
+            border-bottom-right-radius: 4px;
+            font-weight: 500;
+        }
+
+        .ai-avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin: 0 10px;
+            flex-shrink: 0;
+            font-size: 14px;
+        }
+
+        .bot .ai-avatar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .user .ai-avatar {
+            background: #e0e0e0;
+            color: #666;
+        }
+
+        .ai-quick-questions {
+            padding: 15px 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        .ai-quick-question {
+            padding: 8px 16px;
+            background: #f0f0f0;
+            border: 1px solid #e0e0e0;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+            flex-shrink: 0;
+            font-weight: 500;
+        }
+
+        .ai-quick-question:hover {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #1a1a1a;
+            border-color: #FFD700;
+        }
+
+        .ai-chat-input-area {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+        }
+
+        .ai-chat-input-area input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .ai-chat-input-area input:focus {
+            border-color: #FFD700;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.2);
+        }
+
+        .ai-send-btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #1a1a1a;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .ai-send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.4);
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 10px;
+        }
+
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        /* Feedback Page */
+        .feedback-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.97) 0%, rgba(248, 248, 248, 0.97) 100%);
+            padding: 50px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            border: 2px solid #FFD700;
+        }
+
+        .feedback-container h1 {
+            font-size: 34px;
+            color: #1a1a1a;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+
+        .rating-stars {
+            display: flex;
+            gap: 15px;
+            font-size: 52px;
+            margin: 30px 0;
+            justify-content: center;
+        }
+
+        .star {
+            cursor: pointer;
+            color: #ddd;
+            transition: all 0.3s;
+        }
+
+        .star:hover {
+            transform: scale(1.2);
+        }
+
+        .star.active {
+            color: #FFD700;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 180px;
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-family: 'Segoe UI', sans-serif;
+            resize: vertical;
+            font-size: 15px;
+            transition: all 0.3s;
+        }
+
+        textarea:focus {
+            border-color: #FFD700;
+            outline: none;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+        }
+
+        /* EMI Calculator Page */
+        .emi-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.97) 0%, rgba(248, 248, 248, 0.97) 100%);
+            padding: 50px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            border: 2px solid #FFD700;
+        }
+
+        .emi-container h1 {
+            font-size: 34px;
+            color: #1a1a1a;
+            text-align: center;
+            margin-bottom: 20px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+
+        .emi-calculator {
+            background: linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 100%);
+            padding: 35px;
+            border-radius: 8px;
+            border: 2px solid #FFD700;
+            margin-bottom: 35px;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        .input-label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #1a1a1a;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a1a;
+            background: white;
+            transition: all 0.3s;
+        }
+
+        .input-field:focus {
+            border-color: #FFD700;
+            outline: none;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+        }
+
+        .calculate-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #1a1a1a;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-top: 10px;
+        }
+
+        .calculate-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(255, 215, 0, 0.6);
+        }
+
+        .emi-result {
+            background: white;
+            padding: 35px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #FFD700;
+        }
+
+        .emi-amount {
+            font-size: 42px;
+            font-weight: 700;
+            color: #FFA500;
+            margin: 20px 0;
+        }
+
+        .emi-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .emi-detail-card {
+            background: linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 100%);
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .emi-detail-card h3 {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        .emi-detail-card p {
+            font-size: 22px;
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+
+        .bank-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+            margin-top: 35px;
+        }
+
+        .bank-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s;
+        }
+
+        .bank-card:hover {
+            border-color: #FFD700;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(255, 215, 0, 0.3);
+        }
+
+        .bank-name {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 15px;
+            letter-spacing: 0.3px;
+        }
+
+        .bank-rate {
+            color: #FFA500;
+            font-size: 26px;
+            font-weight: 700;
+            margin: 15px 0;
+        }
+
+        .bank-features {
+            list-style: none;
+            padding: 0;
+            margin: 15px 0;
+        }
+
+        .bank-features li {
+            padding: 8px 0;
+            color: #555;
+            font-weight: 500;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 14px;
+        }
+
+        .bank-features li:before {
+            content: "✓ ";
+            color: #FFD700;
+            font-weight: 700;
+            margin-right: 8px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen">
+        <div class="loader"></div>
+        <div class="loading-text">LOADING BROKER-LESS REALTY...</div>
+    </div>
+
+    <!-- Navigation -->
+    <nav id="main-nav" style="display: none;">
+        <div class="logo">
+            <div class="logo-text">BR</div>
+            <div class="logo-subtitle">REALTY</div>
+        </div>
+        <div class="nav-links">
+            <a onclick="showPage('signin')">Sign In</a>
+            <a onclick="showPage('home')">Home</a>
+            <a onclick="showPage('upload-house')">Upload House</a>
+            <a onclick="showPage('upload-land')">Upload Land</a>
+            <a onclick="showPage('emi')">EMI Options</a>
+            <a onclick="showPage('ai-assistant')">AI Assistant</a>
+            <a onclick="showPage('feedback')">Feedback</a>
+        </div>
+    </nav>
+
+    <!-- Sign In Page -->
+    <div id="signin-page" class="page active">
+        <div class="signin-container">
+            <h1 class="welcome-text">WELCOME TO BROKER-LESS REALTY</h1>
+            <p style="text-align: center; color: #555; margin-bottom: 30px; font-size: 16px; font-weight: 600;">Experience Direct Property Transactions Without Intermediaries</p>
+            <form id="signin-form">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="name" placeholder="Enter your full name" required>
+                </div>
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="email" placeholder="example@gmail.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Mobile Number</label>
+                    <input type="tel" id="mobile" placeholder="10-digit mobile number" pattern="[0-9]{10}" required>
+                </div>
+                <div class="form-group">
+                    <label>Residential Address</label>
+                    <textarea id="address" rows="3" placeholder="Enter your complete address" required></textarea>
+                </div>
+                
+                <div class="captcha-box">
+                    <div class="captcha-code" id="captcha-code">A7K9M</div>
+                    <span class="refresh-captcha" onclick="refreshCaptcha()">🔄</span>
+                    <input type="text" id="captcha-input" placeholder="Enter CAPTCHA code" style="flex: 1; padding: 12px; border: 2px solid #FFD700; border-radius: 8px; font-size: 15px;">
+                </div>
+
+                <div class="terms-checkbox">
+                    <input type="checkbox" id="terms" required>
+                    <label for="terms">I agree to the terms and conditions</label>
+                </div>
+
+                <button type="submit" class="btn">Sign In</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Home Page -->
+    <div id="home-page" class="page">
+        <div class="home-container">
+            <div class="hero-text">
+                <h1>Discover Your Perfect Property</h1>
+                <p>Connect Directly with Property Owners - Zero Brokerage, Maximum Value</p>
+            </div>
+            
+            <div class="search-section">
+                <h2>Search Properties by Location</h2>
+                <div class="search-box">
+                    <input type="text" id="location-input" placeholder="Enter city, area, or landmark...">
+                    <button class="search-btn" onclick="searchProperties()">Search Now</button>
+                </div>
+                <div class="property-type-selector">
+                    <label>
+                        <input type="radio" name="property-type" value="house" checked> Houses & Apartments
+                    </label>
+                    <label>
+                        <input type="radio" name="property-type" value="land"> Lands & Plots
+                    </label>
+                </div>
+            </div>
+
+            <div id="properties-container" class="property-grid"></div>
+        </div>
+    </div>
+
+    <!-- Upload House Page -->
+    <div id="upload-house-page" class="page">
+        <div class="upload-container">
+            <h1 style="text-align: center; margin-bottom: 20px;">List Your Property</h1>
+            <p style="text-align: center; color: #555; margin-bottom: 40px; font-size: 17px; font-weight: 600;">Reach thousands of buyers directly without any brokerage fees</p>
+            
+            <div class="form-group">
+                <label>Property Title</label>
+                <input type="text" placeholder="e.g., Luxurious 3BHK Villa with Garden">
+            </div>
+
+            <div class="form-group">
+                <label>Price (₹)</label>
+                <input type="number" placeholder="Enter asking price">
+            </div>
+
+            <div class="form-group">
+                <label>Complete Address</label>
+                <input type="text" placeholder="Street, Area, City, State, PIN Code">
+            </div>
+
+            <div class="form-group">
+                <label>Property Description</label>
+                <textarea rows="4" placeholder="Describe key features: bedrooms, bathrooms, amenities, nearby facilities..."></textarea>
+            </div>
+
+            <div class="upload-area" onclick="document.getElementById('house-photos').click()">
+                <div class="upload-icon">🏠</div>
+                <p>Upload Exterior Photo</p>
+                <p style="color: #666; margin-top: 12px; font-weight: 600;">Click to upload a clear photo of your house exterior or flat entrance</p>
+                <input type="file" id="house-photos" accept="image/*" style="display: none;" multiple>
+            </div>
+
+            <div class="upload-area" onclick="document.getElementById('house-video').click()" style="margin-top: 25px;">
+                <div class="upload-icon">🎥</div>
+                <p>Upload Complete Video Tour</p>
+                <p style="color: #666; margin-top: 12px; font-weight: 600;">Upload a comprehensive video showing all rooms and spaces</p>
+                <input type="file" id="house-video" accept="video/*" style="display: none;">
+            </div>
+
+            <button class="btn" style="margin-top: 35px;">Submit Property Listing</button>
+        </div>
+    </div>
+
+    <!-- Upload Land Page -->
+    <div id="upload-land-page" class="page">
+        <div class="upload-container">
+            <h1 style="text-align: center; margin-bottom: 20px;">List Your Land</h1>
+            <p style="text-align: center; color: #555; margin-bottom: 40px; font-size: 17px; font-weight: 600;">Connect with genuine buyers looking for land investments</p>
+            
+            <div class="form-group">
+                <label>Land Title</label>
+                <input type="text" placeholder="e.g., 5 Acre Agricultural Land with River View">
+            </div>
+
+            <div class="form-group">
+                <label>Price (₹)</label>
+                <input type="number" placeholder="Enter asking price">
+            </div>
+
+            <div class="form-group">
+                <label>Complete Address</label>
+                <input type="text" placeholder="Village, Taluka, District, State, PIN Code">
+            </div>
+
+            <div class="form-group">
+                <label>Area (Square Feet)</label>
+                <input type="number" placeholder="Enter total area">
+            </div>
+
+            <div class="form-group">
+                <label>Land Description</label>
+                <textarea rows="4" placeholder="Describe land type, soil quality, water availability, road access, nearby landmarks..."></textarea>
+            </div>
+
+            <div class="upload-area" onclick="document.getElementById('land-photos').click()">
+                <div class="upload-icon">🌄</div>
+                <p>Upload Land Photographs</p>
+                <p style="color: #666; margin-top: 12px; font-weight: 600;">Upload multiple clear photos from different angles</p>
+                <input type="file" id="land-photos" accept="image/*" style="display: none;" multiple>
+            </div>
+
+            <div class="upload-area" onclick="document.getElementById('land-video').click()" style="margin-top: 25px;">
+                <div class="upload-icon">🎥</div>
+                <p>Upload Land Video</p>
+                <p style="color: #666; margin-top: 12px; font-weight: 600;">Upload a video showing the complete land boundaries and features</p>
+                <input type="file" id="land-video" accept="video/*" style="display: none;">
+            </div>
+
+            <button class="btn" style="margin-top: 35px;">Submit Land Listing</button>
+        </div>
+    </div>
+
+    <!-- EMI Options Page -->
+    <div id="emi-page" class="page">
+        <div class="emi-container">
+            <h1>EMI Calculator & Bank Options</h1>
+            <p style="text-align: center; color: #555; margin-bottom: 40px; font-size: 17px; font-weight: 600;">Calculate your monthly EMI and compare the best loan offers from top banks</p>
+            
+            <div class="emi-calculator">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 25px;">
+                    <div class="input-group">
+                        <label class="input-label">Loan Amount (₹)</label>
+                        <input type="number" id="loan-amount" class="input-field" placeholder="Enter loan amount (e.g., 5000000)" value="5000000" min="100000" step="10000">
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label">Interest Rate (% per annum)</label>
+                        <input type="number" id="interest-rate" class="input-field" placeholder="Enter interest rate (e.g., 8.5)" value="8.5" min="1" max="20" step="0.1">
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label">Loan Tenure (Years)</label>
+                        <input type="number" id="loan-tenure" class="input-field" placeholder="Enter loan tenure (e.g., 20)" value="20" min="1" max="30" step="1">
+                    </div>
+                </div>
+
+                <button class="calculate-btn" onclick="calculateEMI()" style="margin-top: 30px; max-width: 300px; margin-left: auto; margin-right: auto; display: block;">Calculate EMI</button>
+            </div>
+
+            <div class="emi-result">
+                <h2 style="color: #1a1a1a; margin-bottom: 10px;">Your Monthly EMI</h2>
+                <div class="emi-amount" id="emi-amount">₹41,822</div>
+                
+                <div class="emi-details">
+                    <div class="emi-detail-card">
+                        <h3>Principal Amount</h3>
+                        <p id="principal-amount">₹50,00,000</p>
+                    </div>
+                    <div class="emi-detail-card">
+                        <h3>Total Interest</h3>
+                        <p id="total-interest">₹50,37,280</p>
+                    </div>
+                    <div class="emi-detail-card">
+                        <h3>Total Payment</h3>
+                        <p id="total-payment">₹1,00,37,280</p>
+                    </div>
+                </div>
+            </div>
+
+            <h2 style="text-align: center; margin: 50px 0 30px 0; font-size: 32px; color: #1a1a1a;">Compare Bank Loan Options</h2>
+
+            <div class="bank-options">
+                <div class="bank-card">
+                    <div class="bank-name">🏦 State Bank of India</div>
+                    <div class="bank-rate">8.35% p.a.</div>
+                    <ul class="bank-features">
+                        <li>No prepayment charges</li>
+                        <li>Loan up to ₹10 Crores</li>
+                        <li>Tenure up to 30 years</li>
+                        <li>Quick processing (7-10 days)</li>
+                    </ul>
+                    <button class="btn" style="margin-top: 20px;">Apply Now</button>
+                </div>
+
+                <div class="bank-card">
+                    <div class="bank-name">🏦 HDFC Bank</div>
+                    <div class="bank-rate">8.50% p.a.</div>
+                    <ul class="bank-features">
+                        <li>Digital approval in 3 minutes</li>
+                        <li>Loan up to ₹7.5 Crores</li>
+                        <li>Flexible repayment options</li>
+                        <li>Doorstep service available</li>
+                    </ul>
+                    <button class="btn" style="margin-top: 20px;">Apply Now</button>
+                </div>
+
+                <div class="bank-card">
+                    <div class="bank-name">🏦 ICICI Bank</div>
+                    <div class="bank-rate">8.40% p.a.</div>
+                    <ul class="bank-features">
+                        <li>Special rates for women</li>
+                        <li>Loan up to ₹15 Crores</li>
+                        <li>Balance transfer facility</li>
+                        <li>Top-up loan available</li>
+                    </ul>
+                    <button class="btn" style="margin-top: 20px;">Apply Now</button>
+                </div>
+
+                <div class="bank-card">
+                    <div class="bank-name">🏦 Axis Bank</div>
+                    <div class="bank-rate">8.75% p.a.</div>
+                    <ul class="bank-features">
+                        <li>Instant sanction letter</li>
+                        <li>Loan up to ₹5 Crores</li>
+                        <li>Minimal documentation</li>
+                        <li>Online account access</li>
+                    </ul>
+                    <button class="btn" style="margin-top: 20px;">Apply Now</button>
+                </div>
+
+                <div class="bank-card">
+                    <div class="bank-name">🏦 Kotak Mahindra Bank</div>
+                    <div class="bank-rate">8.60% p.a.</div>
+                    <ul class="bank-features">
+                        <li>Attractive interest rates</li>
+                        <li>Loan up to ₹10 Crores</li>
+                        <li>Part payment facility</li>
+                        <li>Free credit card with loan</li>
+                    </ul>
+                    <button class="btn" style="margin-top: 20px;">Apply Now</button>
+                </div>
+
+                <div class="bank-card">
+                    <div class="bank-name">🏦 Punjab National Bank</div>
+                    <div class="bank-rate">8.25% p.a.</div>
+                    <ul class="bank-features">
+                        <li>Lowest processing fees</li>
+                        <li>Loan up to ₹8 Crores</li>
+                        <li>Special schemes for govt employees</li>
+                        <li>Wide branch network</li>
+                    </ul>
+                    <button class="btn" style="margin-top: 20px;">Apply Now</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Assistant Page - ENHANCED VERSION -->
+    <div id="ai-assistant-page" class="page">
+        <div class="ai-chat-container">
+            <div class="ai-chat-header">
+                <h1>🏠 Real Estate AI Assistant</h1>
+                <p>Your expert guide for property queries and real estate information</p>
+            </div>
+
+            <div class="ai-chat-messages" id="ai-chat-messages">
+                <div class="ai-message bot">
+                    <div class="ai-avatar">AI</div>
+                    <div class="ai-message-content">
+                        Hello! I'm your Real Estate AI Assistant. I can help you with:<br><br>
+                        • Property buying and selling guidance<br>
+                        • Market trends and pricing<br>
+                        • Mortgage and financing information<br>
+                        • Legal documentation and procedures<br>
+                        • Investment advice<br>
+                        • Property valuation<br><br>
+                        How can I assist you today?
+                    </div>
+                </div>
+            </div>
+
+            <div class="ai-quick-questions">
+                <div class="ai-quick-question" onclick="sendQuickQuestion(this)">Property buying process</div>
+                <div class="ai-quick-question" onclick="sendQuickQuestion(this)">Mortgage rates</div>
+                <div class="ai-quick-question" onclick="sendQuickQuestion(this)">Investment tips</div>
+                <div class="ai-quick-question" onclick="sendQuickQuestion(this)">Legal documents</div>
+            </div>
+
+            <div class="ai-chat-input-area">
+                <input type="text" id="ai-chat-input" placeholder="Ask me anything about real estate..." onkeypress="handleAIKeyPress(event)">
+                <button class="ai-send-btn" onclick="sendAIMessage()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feedback Page -->
+    <div id="feedback-page" class="page">
+        <div class="feedback-container">
+            <h1 style="text-align: center; margin-bottom: 20px;">Share Your Experience</h1>
+            <p style="text-align: center; color: #555; margin-bottom: 35px; font-size: 17px; font-weight: 600;">Your feedback helps us improve our platform and serve you better</p>
+            
+            <div class="rating-stars" id="rating-stars">
+                <span class="star" onclick="setRating(1)">★</span>
+                <span class="star" onclick="setRating(2)">★</span>
+                <span class="star" onclick="setRating(3)">★</span>
+                <span class="star" onclick="setRating(4)">★</span>
+                <span class="star" onclick="setRating(5)">★</span>
+            </div>
+
+            <div class="form-group">
+                <label>Your Valuable Feedback</label>
+                <textarea id="feedback-text" placeholder="Tell us about your experience with our platform, features you liked, and areas for improvement..."></textarea>
+            </div>
+
+            <button class="btn" onclick="submitFeedback()">Submit Feedback</button>
+        </div>
+    </div>
+
+    <script>
+        // Loading screen
+        setTimeout(() => {
+            document.getElementById('loading-screen').style.display = 'none';
+            document.getElementById('main-nav').style.display = 'flex';
+        }, 2500);
+
+        // CAPTCHA
+        function generateCaptcha() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let captcha = '';
+            for (let i = 0; i < 5; i++) {
+                captcha += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return captcha;
+        }
+
+        let currentCaptcha = 'A7K9M';
+
+        function refreshCaptcha() {
+            currentCaptcha = generateCaptcha();
+            document.getElementById('captcha-code').textContent = currentCaptcha;
+        }
+
+        // Sign in form
+        document.getElementById('signin-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const captchaInput = document.getElementById('captcha-input').value;
+            if (captchaInput !== currentCaptcha) {
+                alert('INCORRECT CAPTCHA CODE! PLEASE TRY AGAIN.');
+                refreshCaptcha();
+                document.getElementById('captcha-input').value = '';
+                return;
+            }
+            alert('REGISTRATION SUCCESSFUL! WELCOME TO BROKER-LESS REALTY!');
+            showPage('home');
+        });
+
+        // Page navigation
+        function showPage(pageName) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById(pageName + '-page').classList.add('active');
+        }
+
+        // Search properties
+        function searchProperties() {
+            const location = document.getElementById('location-input').value;
+            const propertyType = document.querySelector('input[name="property-type"]:checked').value;
+            const container = document.getElementById('properties-container');
+            
+            if (!location) {
+                alert('PLEASE ENTER A LOCATION TO SEARCH!');
+                return;
+            }
+
+            // Sample properties
+            const sampleProperties = [
+                { name: 'Luxury 3BHK Penthouse', location: location, price: '₹95 Lakhs', icon: '🏢', details: 'Modern amenities, rooftop access' },
+                { name: 'Spacious 4BHK Villa', location: location, price: '₹1.2 Crores', icon: '🏡', details: 'Private garden, swimming pool' },
+                { name: 'Premium 2BHK Apartment', location: location, price: '₹58 Lakhs', icon: '🏠', details: 'Gated community, gym facilities' },
+                { name: 'Independent Bungalow', location: location, price: '₹2.5 Crores', icon: '🏰', details: 'Large compound, premium location' },
+                { name: 'Modern Studio Flat', location: location, price: '₹32 Lakhs', icon: '🏘️', details: 'Fully furnished, prime area' },
+                { name: 'Duplex Row House', location: location, price: '₹78 Lakhs', icon: '🏘️', details: 'Terrace garden, parking space' }
+            ];
+
+            container.innerHTML = sampleProperties.map(prop => `
+                <div class="property-card">
+                    <div class="property-image">${prop.icon}</div>
+                    <div class="property-info">
+                        <h3>${prop.name}</h3>
+                        <p>📍 Location: ${prop.location}</p>
+                        <p>✨ Features: ${prop.details}</p>
+                        <p class="property-price">${prop.price}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Enhanced AI Assistant with Knowledge Base
+        const knowledgeBase = {
+            buying: {
+                keywords: ['buy', 'purchase', 'buying', 'buyer', 'acquire'],
+                response: "The property buying process typically involves: 1) Getting pre-approved for a mortgage, 2) Finding a real estate agent, 3) House hunting and making offers, 4) Home inspection and appraisal, 5) Finalizing your mortgage, 6) Closing the deal. Budget for closing costs (2-5% of purchase price), which include legal fees, title insurance, property taxes, and inspection fees. First-time buyers should also research government incentives and grants available in their area."
+            },
+            selling: {
+                keywords: ['sell', 'selling', 'seller', 'list', 'listing'],
+                response: "When selling property: 1) Determine your home's value through comparative market analysis, 2) Make necessary repairs and stage your home, 3) Choose a qualified real estate agent (typical commission is 5-6%), 4) Price competitively based on market conditions, 5) Be prepared for negotiations. Key tip: First impressions matter - invest in curb appeal and professional photography. Consider timing your sale during peak seasons (spring/summer) for better results."
+            },
+            mortgage: {
+                keywords: ['mortgage', 'loan', 'financing', 'interest rate', 'down payment', 'emi'],
+                response: "Mortgage basics: Traditional mortgages require 20% down payment to avoid PMI (Private Mortgage Insurance). However, FHA loans allow as low as 3.5% down. Current interest rates vary based on credit score, loan type, and market conditions. Fixed-rate mortgages offer stability, while adjustable-rate mortgages (ARMs) may start lower but can fluctuate. Get pre-approved before house hunting to know your budget. Typical mortgage terms are 15 or 30 years."
+            },
+            investment: {
+                keywords: ['invest', 'investment', 'roi', 'rental', 'return', 'profit'],
+                response: "Real estate investment strategies: 1) Rental properties - Generate passive income, aim for positive cash flow after expenses, 2) House flipping - Buy undervalued properties, renovate, and sell quickly, 3) REITs - Invest in real estate without property management, 4) Commercial real estate - Higher returns but requires more capital. Key metrics: Cap rate (net income/property value), cash-on-cash return, and ROI. Location, market trends, and property condition are crucial factors."
+            },
+            legal: {
+                keywords: ['legal', 'document', 'contract', 'deed', 'title', 'closing'],
+                response: "Essential legal documents in real estate: 1) Purchase Agreement - Legally binding contract between buyer and seller, 2) Title Deed - Proves ownership, 3) Disclosure Statement - Seller must reveal known defects, 4) Home Inspection Report - Documents property condition, 5) Closing Disclosure - Final loan terms and costs. Always hire a real estate attorney to review documents. Title insurance protects against ownership disputes. Keep all documentation for tax purposes."
+            },
+            valuation: {
+                keywords: ['value', 'valuation', 'appraisal', 'worth', 'price', 'cost'],
+                response: "Property valuation methods: 1) Comparative Market Analysis (CMA) - Compare similar recently sold properties, 2) Professional Appraisal - Licensed appraiser provides official value, 3) Online Estimators - Tools like Zillow provide rough estimates. Factors affecting value: Location, size, condition, age, recent renovations, market demand, school district, and neighborhood amenities. Get multiple opinions for accurate pricing. Remember: Assessed value (for taxes) often differs from market value."
+            },
+            inspection: {
+                keywords: ['inspection', 'inspect', 'inspector', 'check', 'examine'],
+                response: "Home inspections are crucial: Professional inspectors examine structure, foundation, roof, plumbing, electrical systems, HVAC, and more. Costs typically $300-500. Request inspection contingency in your offer - allows you to negotiate repairs or withdraw if major issues found. Red flags: Foundation cracks, water damage, mold, outdated electrical, roof issues. Don't skip specialized inspections (pest, radon, sewer) if needed. Review report thoroughly and ask questions."
+            },
+            market: {
+                keywords: ['market', 'trend', 'economy', 'bubble', 'demand', 'supply'],
+                response: "Real estate market trends to watch: 1) Interest rates - Higher rates reduce affordability, 2) Supply and demand - Low inventory drives prices up, 3) Economic indicators - Employment rates, GDP growth, 4) Demographics - Population shifts affect local markets, 5) Seasonal patterns - Spring/summer are peak selling seasons. Current trends: Remote work increasing suburban demand, millennials entering peak buying years, inventory shortages in many markets. Research local market conditions as they vary significantly by region."
+            },
+            taxes: {
+                keywords: ['tax', 'taxes', 'deduction', 'capital gains', 'property tax'],
+                response: "Real estate tax considerations: 1) Property Taxes - Typically 1-2% of home value annually, varies by location, 2) Mortgage Interest Deduction - Can deduct interest on loans up to $750,000, 3) Capital Gains - Profit from sale may be taxable; primary residence exemption: $250,000 (single) or $500,000 (married), 4) Rental Income - Taxable but can deduct expenses, depreciation. Keep detailed records. Consult tax professional for specific situations. 1031 exchange allows deferring capital gains on investment properties."
+            },
+            credit: {
+                keywords: ['credit', 'credit score', 'fico', 'credit report'],
+                response: "Credit score impact on real estate: Scores above 740 get best mortgage rates. Below 620 is considered subprime. To improve: Pay bills on time, reduce debt-to-income ratio (ideally below 43%), don't close old accounts, limit new credit applications. Check credit reports for errors before applying. Each 20-point score drop can cost thousands in additional interest over loan life. FHA loans are more forgiving of lower scores but require mortgage insurance."
+            }
+        };
+
+        const aiChatContainer = document.getElementById('ai-chat-messages');
+        const aiUserInput = document.getElementById('ai-chat-input');
+
+        function sendAIMessage() {
+            const message = aiUserInput.value.trim();
+            if (!message) return;
+
+            addAIMessage(message, 'user');
+            aiUserInput.value = '';
+
+            setTimeout(() => {
+                showAITypingIndicator();
+                setTimeout(() => {
+                    removeAITypingIndicator();
+                    const response = generateAIResponse(message);
+                    addAIMessage(response, 'bot');
+                }, 1500);
+            }, 500);
+        }
+
+        function addAIMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `ai-message ${sender}`;
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'ai-avatar';
+            avatar.textContent = sender === 'user' ? 'U' : 'AI';
+            
+            const content = document.createElement('div');
+            content.className = 'ai-message-content';
+            content.innerHTML = text.replace(/\n/g, '<br>');
+            
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(content);
+            aiChatContainer.appendChild(messageDiv);
+            aiChatContainer.scrollTop = aiChatContainer.scrollHeight;
+        }
+
+        function showAITypingIndicator() {
+            const indicator = document.createElement('div');
+            indicator.className = 'ai-message bot';
+            indicator.id = 'ai-typing-indicator';
+            indicator.innerHTML = `
+                <div class="ai-avatar">AI</div>
+                <div class="ai-message-content">
+                    <div class="typing-indicator">
+                        <span></span><span></span><span></span>
+                    </div>
+                </div>
+            `;
+            aiChatContainer.appendChild(indicator);
+            aiChatContainer.scrollTop = aiChatContainer.scrollHeight;
+        }
+
+        function removeAITypingIndicator() {
+            const indicator = document.getElementById('ai-typing-indicator');
+            if (indicator) indicator.remove();
+        }
+
+        function generateAIResponse(message) {
+            const lowerMessage = message.toLowerCase();
+            
+            // Check each category in knowledge base
+            for (const [category, data] of Object.entries(knowledgeBase)) {
+                for (const keyword of data.keywords) {
+                    if (lowerMessage.includes(keyword)) {
+                        return data.response;
+                    }
+                }
+            }
+
+            // Specific question patterns
+            if (lowerMessage.includes('how much') || lowerMessage.includes('cost')) {
+                return "Property costs vary widely based on location, size, condition, and market conditions. Closing costs typically run 2-5% of purchase price. I recommend getting a detailed breakdown from your lender and agent. Would you like more information about a specific type of cost?";
+            }
+
+            if (lowerMessage.includes('agent') || lowerMessage.includes('realtor')) {
+                return "A good real estate agent is invaluable. Look for: 1) Experience in your target area, 2) Strong negotiation skills, 3) Good communication, 4) Proper licensing and credentials, 5) Positive client reviews. Interview at least 3 agents before choosing. Their commission (typically 5-6%) is usually paid by the seller.";
+            }
+
+            if (lowerMessage.includes('first time') || lowerMessage.includes('first-time')) {
+                return "First-time buyers: 1) Check your credit score and improve if needed, 2) Save for down payment (aim for 20% but FHA allows 3.5%), 3) Get pre-approved for mortgage, 4) Research first-time buyer programs and grants, 5) Budget for all costs including closing, moving, and maintenance. Take your time and don't rush into decisions!";
+            }
+
+            if (lowerMessage.includes('location')) {
+                return "Location is the most important factor in real estate. Consider: 1) School district quality, 2) Commute to work, 3) Neighborhood safety, 4) Nearby amenities (shopping, dining, parks), 5) Future development plans, 6) Property appreciation potential. Visit at different times of day. Research local market trends and property values.";
+            }
+
+            if (lowerMessage.includes('negotiat')) {
+                return "Negotiation tips: 1) Research comparable sales for leverage, 2) Get pre-approved to show you're serious, 3) Don't show too much enthusiasm, 4) Use inspection results to negotiate repairs or price, 5) Be willing to walk away, 6) Consider offering non-monetary concessions, 7) Understand seller's motivation. Your agent handles most negotiations professionally.";
+            }
+
+            if (lowerMessage.includes('broker') || lowerMessage.includes('brokerage')) {
+                return "At Broker-Less Realty, we eliminate intermediary costs! Traditional brokers charge 2-3% commission, which can be significant. Our platform connects you directly with property owners, saving you thousands. You get transparent pricing, direct communication, and full control over negotiations. Plus, you can use our AI assistant for guidance throughout the process!";
+            }
+
+            // Default response
+            return "I'm here to help with all your real estate questions! I can provide detailed information about buying, selling, mortgages, investments, legal matters, property valuation, market trends, taxes, and more. Could you please be more specific about what you'd like to know?";
+        }
+
+        function sendQuickQuestion(element) {
+            aiUserInput.value = element.textContent;
+            sendAIMessage();
+        }
+
+        function handleAIKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendAIMessage();
+            }
+        }
+
+        // Rating
+        let selectedRating = 0;
+        function setRating(rating) {
+            selectedRating = rating;
+            const stars = document.querySelectorAll('.star');
+            stars.forEach((star, index) => {
+                if (index < rating) {
+                    star.classList.add('active');
+                } else {
+                    star.classList.remove('active');
+                }
+            });
+        }
+
+        function submitFeedback() {
+            const feedback = document.getElementById('feedback-text').value;
+            if (selectedRating === 0) {
+                alert('PLEASE SELECT A RATING BEFORE SUBMITTING!');
+                return;
+            }
+            if (!feedback.trim()) {
+                alert('PLEASE SHARE YOUR FEEDBACK!');
+                return;
+            }
+            alert('THANK YOU FOR YOUR VALUABLE FEEDBACK! WE TRULY APPRECIATE YOUR INPUT!');
+            document.getElementById('feedback-text').value = '';
+            setRating(0);
+        }
+
+        // EMI Calculator
+        function calculateEMI() {
+            const loanAmount = parseFloat(document.getElementById('loan-amount').value);
+            const interestRate = parseFloat(document.getElementById('interest-rate').value);
+            const loanTenure = parseFloat(document.getElementById('loan-tenure').value);
+
+            // Validate inputs
+            if (!loanAmount || !interestRate || !loanTenure) {
+                alert('PLEASE FILL IN ALL FIELDS!');
+                return;
+            }
+
+            if (loanAmount < 100000) {
+                alert('LOAN AMOUNT MUST BE AT LEAST ₹1,00,000!');
+                return;
+            }
+
+            if (interestRate < 1 || interestRate > 20) {
+                alert('INTEREST RATE MUST BE BETWEEN 1% AND 20%!');
+                return;
+            }
+
+            if (loanTenure < 1 || loanTenure > 30) {
+                alert('LOAN TENURE MUST BE BETWEEN 1 AND 30 YEARS!');
+                return;
+            }
+
+            // Calculate EMI
+            const monthlyRate = interestRate / 12 / 100;
+            const months = loanTenure * 12;
+            const emi = (loanAmount * monthlyRate * Math.pow(1 + monthlyRate, months)) / (Math.pow(1 + monthlyRate, months) - 1);
+            
+            const totalPayment = emi * months;
+            const totalInterest = totalPayment - loanAmount;
+
+            // Update results
+            document.getElementById('emi-amount').textContent = '₹' + Math.round(emi).toLocaleString('en-IN');
+            document.getElementById('principal-amount').textContent = '₹' + (loanAmount / 100000).toFixed(2) + ' Lakhs';
+            document.getElementById('total-interest').textContent = '₹' + (totalInterest / 100000).toFixed(2) + ' Lakhs';
+            document.getElementById('total-payment').textContent = '₹' + (totalPayment / 100000).toFixed(2) + ' Lakhs';
+        }
+
+        // Initialize EMI calculator
+        calculateEMI();
+
+        // Auto-scroll AI chat to bottom on page load
+        if (aiChatContainer) {
+            aiChatContainer.scrollTop = aiChatContainer.scrollHeight;
+        }
+    </script>
+</body>
+</html>

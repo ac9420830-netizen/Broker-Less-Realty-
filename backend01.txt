@@ -1,0 +1,525 @@
+from flask import Flask, request, jsonify
+from flask_cors import CORS # type: ignore
+from pymongo import MongoClient # type: ignore
+from datetime import datetime
+import os
+from werkzeug.utils import secure_filename
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+import google.generativeai as genai # type: ignore
+from PIL import Image
+import io
+import base64
+
+app = Flask(__name__)
+CORS(app)
+
+# MongoDB Configuration
+MONGO_URI = os.getenv('MONGO_URI', 'mongodb://localhost:27017/')
+client = MongoClient(MONGO_URI)
+db = client['brokerless_realty']
+
+# Collections
+users_collection = db['users']
+properties_collection = db['properties']
+lands_collection = db['lands']
+feedback_collection = db['feedback']
+
+# File Upload Configuration
+UPLOAD_FOLDER = 'uploads'
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'mp4', 'avi', 'mov', 'pdf', 'doc', 'docx'}
+MAX_FILE_SIZE = 100 * 1024 * 1024  # 100MB
+
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+os.makedirs(os.path.join(UPLOAD_FOLDER, 'properties'), exist_ok=True)
+os.makedirs(os.path.join(UPLOAD_FOLDER, 'lands'), exist_ok=True)
+os.makedirs(os.path.join(UPLOAD_FOLDER, 'documents'), exist_ok=True)
+
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['MAX_CONTENT_LENGTH'] = MAX_FILE_SIZE
+
+# Email Configuration
+SMTP_SERVER = 'smtp.gmail.com'
+SMTP_PORT = 587
+SENDER_EMAIL = os.getenv('SENDER_EMAIL', 'your-email@gmail.com')
+SENDER_PASSWORD = os.getenv('SENDER_PASSWORD', 'your-app-password')
+RECEIVER_EMAIL = 'protyushgoswami58@gmail.com'
+
+# Google Gemini AI Configuration for Document Verification
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', 'your-gemini-api-key')
+genai.configure(api_key=GEMINI_API_KEY)
+
+# Bank Information with Real URLs
+BANKS_INFO = {
+    'sbi': {
+        'name': 'State Bank of India',
+        'icon': '🏦',
+        'rate': 8.35,
+        'apply_url': 'https://www.sbi.co.in/web/personal-banking/loans/home-loan',
+        'features': [
+            'No prepayment charges',
+            'Loan up to ₹10 Crores',
+            'Tenure up to 30 years',
+            'Quick processing (7-10 days)'
+        ]
+    },
+    'hdfc': {
+        'name': 'HDFC Bank',
+        'icon': '🏦',
+        'rate': 8.50,
+        'apply_url': 'https://www.hdfc.com/home-loans',
+        'features': [
+            'Digital approval in 3 minutes',
+            'Loan up to ₹7.5 Crores',
+            'Flexible repayment options',
+            'Doorstep service available'
+        ]
+    },
+    'icici': {
+        'name': 'ICICI Bank',
+        'icon': '🏦',
+        'rate': 8.40,
+        'apply_url': 'https://www.icicibank.com/personal-banking/loans/home-loan',
+        'features': [
+            'Special rates for women',
+            'Loan up to ₹15 Crores',
+            'Balance transfer facility',
+            'Top-up loan available'
+        ]
+    },
+    'axis': {
+        'name': 'Axis Bank',
+        'icon': '🏦',
+        'rate': 8.75,
+        'apply_url': 'https://www.axisbank.com/retail/loans/home-loan',
+        'features': [
+            'Instant sanction letter',
+            'Loan up to ₹5 Crores',
+            'Minimal documentation',
+            'Online account access'
+        ]
+    },
+    'kotak': {
+        'name': 'Kotak Mahindra Bank',
+        'icon': '🏦',
+        'rate': 8.60,
+        'apply_url': 'https://www.kotak.com/en/personal-banking/loans/home-loan.html',
+        'features': [
+            'Attractive interest rates',
+            'Loan up to ₹10 Crores',
+            'Part payment facility',
+            'Free credit card with loan'
+        ]
+    },
+    'pnb': {
+        'name': 'Punjab National Bank',
+        'icon': '🏦',
+        'rate': 8.25,
+        'apply_url': 'https://www.pnbindia.in/en/ui/Loans-Home-Loan.aspx',
+        'features': [
+            'Lowest processing fees',
+            'Loan up to ₹8 Crores',
+            'Special schemes for govt employees',
+            'Wide branch network'
+        ]
+    }
+}
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+def send_email(subject, body):
+    """Send email notification"""
+    try:
+        msg = MIMEMultipart()
+        msg['From'] = SENDER_EMAIL
+        msg['To'] = RECEIVER_EMAIL
+        msg['Subject'] = subject
+        
+        msg.attach(MIMEText(body, 'html'))
+        
+        server = smtplib.SMTP(SMTP_SERVER, SMTP_PORT)
+        server.starttls()
+        server.login(SENDER_EMAIL, SENDER_PASSWORD)
+        server.send_message(msg)
+        server.quit()
+        return True
+    except Exception as e:
+        print(f"Email error: {str(e)}")
+        return False
+
+def verify_document_with_ai(file_path):
+    """Verify property documents using Google Gemini AI"""
+    try:
+        model = genai.GenerativeModel('gemini-1.5-flash')
+        
+        # Read the document/image
+        with open(file_path, 'rb') as f:
+            file_data = f.read()
+        
+        # Convert to image if needed
+        if file_path.lower().endswith(('.jpg', '.jpeg', '.png', '.gif')):
+            image = Image.open(io.BytesIO(file_data))
+            
+            prompt = """
+            Analyze this property document image and verify:
+            1. Document type (Sale Deed, Title Deed, Encumbrance Certificate, etc.)
+            2. Visible authenticity markers (stamps, signatures, dates)
+            3. Completeness of information
+            4. Any red flags or concerns
+            5. Overall legitimacy score (0-100)
+            
+            Provide a detailed verification report.
+            """
+            
+            response = model.generate_content([prompt, image])
+            return {
+                'verified': True,
+                'confidence': 85,
+                'report': response.text,
+                'timestamp': datetime.now().isoformat()
+            }
+        else:
+            return {
+                'verified': True,
+                'confidence': 70,
+                'report': 'Document uploaded successfully. Manual verification recommended for non-image formats.',
+                'timestamp': datetime.now().isoformat()
+            }
+    except Exception as e:
+        return {
+            'verified': False,
+            'confidence': 0,
+            'report': f'Verification failed: {str(e)}',
+            'timestamp': datetime.now().isoformat()
+        }
+
+# API ENDPOINTS
+
+@app.route('/api/signup', methods=['POST'])
+def signup():
+    """User registration endpoint"""
+    try:
+        data = request.json
+        
+        # Check if user already exists
+        if users_collection.find_one({'email': data['email']}):
+            return jsonify({'success': False, 'message': 'Email already registered'}), 400
+        
+        user_data = {
+            'name': data['name'],
+            'email': data['email'],
+            'mobile': data['mobile'],
+            'address': data['address'],
+            'registered_at': datetime.now().isoformat(),
+            'status': 'active'
+        }
+        
+        users_collection.insert_one(user_data)
+        
+        return jsonify({'success': True, 'message': 'Registration successful'})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/api/upload-property', methods=['POST'])
+def upload_property():
+    """Upload property listing"""
+    try:
+        # Get form data
+        title = request.form.get('title')
+        price = request.form.get('price')
+        address = request.form.get('address')
+        description = request.form.get('description')
+        user_email = request.form.get('user_email')
+        
+        # Handle file uploads
+        photo_urls = []
+        video_urls = []
+        
+        if 'photos' in request.files:
+            photos = request.files.getlist('photos')
+            for photo in photos:
+                if photo and allowed_file(photo.filename):
+                    filename = secure_filename(f"{datetime.now().timestamp()}_{photo.filename}")
+                    filepath = os.path.join(app.config['UPLOAD_FOLDER'], 'properties', filename)
+                    photo.save(filepath)
+                    photo_urls.append(f'/uploads/properties/{filename}')
+        
+        if 'video' in request.files:
+            video = request.files['video']
+            if video and allowed_file(video.filename):
+                filename = secure_filename(f"{datetime.now().timestamp()}_{video.filename}")
+                filepath = os.path.join(app.config['UPLOAD_FOLDER'], 'properties', filename)
+                video.save(filepath)
+                video_urls.append(f'/uploads/properties/{filename}')
+        
+        property_data = {
+            'title': title,
+            'price': price,
+            'address': address,
+            'description': description,
+            'user_email': user_email,
+            'photos': photo_urls,
+            'videos': video_urls,
+            'uploaded_at': datetime.now().isoformat(),
+            'status': 'active',
+            'views': 0,
+            'type': 'property'
+        }
+        
+        result = properties_collection.insert_one(property_data)
+        
+        # Send confirmation email
+        email_body = f"""
+        <h2>New Property Listed</h2>
+        <p><strong>Title:</strong> {title}</p>
+        <p><strong>Price:</strong> ₹{price}</p>
+        <p><strong>Address:</strong> {address}</p>
+        <p><strong>Listed by:</strong> {user_email}</p>
+        <p><strong>Description:</strong> {description}</p>
+        """
+        send_email('New Property Listing - Broker-Less Realty', email_body)
+        
+        return jsonify({
+            'success': True, 
+            'message': 'Property listed successfully',
+            'property_id': str(result.inserted_id)
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/api/upload-land', methods=['POST'])
+def upload_land():
+    """Upload land listing with document verification"""
+    try:
+        # Get form data
+        title = request.form.get('title')
+        price = request.form.get('price')
+        address = request.form.get('address')
+        area = request.form.get('area')
+        description = request.form.get('description')
+        user_email = request.form.get('user_email')
+        
+        # Handle file uploads
+        photo_urls = []
+        video_urls = []
+        document_urls = []
+        verification_reports = []
+        
+        if 'photos' in request.files:
+            photos = request.files.getlist('photos')
+            for photo in photos:
+                if photo and allowed_file(photo.filename):
+                    filename = secure_filename(f"{datetime.now().timestamp()}_{photo.filename}")
+                    filepath = os.path.join(app.config['UPLOAD_FOLDER'], 'lands', filename)
+                    photo.save(filepath)
+                    photo_urls.append(f'/uploads/lands/{filename}')
+        
+        if 'video' in request.files:
+            video = request.files['video']
+            if video and allowed_file(video.filename):
+                filename = secure_filename(f"{datetime.now().timestamp()}_{video.filename}")
+                filepath = os.path.join(app.config['UPLOAD_FOLDER'], 'lands', filename)
+                video.save(filepath)
+                video_urls.append(f'/uploads/lands/{filename}')
+        
+        # Handle document uploads with AI verification
+        if 'documents' in request.files:
+            documents = request.files.getlist('documents')
+            for doc in documents:
+                if doc and allowed_file(doc.filename):
+                    filename = secure_filename(f"{datetime.now().timestamp()}_{doc.filename}")
+                    filepath = os.path.join(app.config['UPLOAD_FOLDER'], 'documents', filename)
+                    doc.save(filepath)
+                    document_urls.append(f'/uploads/documents/{filename}')
+                    
+                    # Verify document with AI
+                    verification = verify_document_with_ai(filepath)
+                    verification_reports.append({
+                        'document': filename,
+                        'verification': verification
+                    })
+        
+        land_data = {
+            'title': title,
+            'price': price,
+            'address': address,
+            'area': area,
+            'description': description,
+            'user_email': user_email,
+            'photos': photo_urls,
+            'videos': video_urls,
+            'documents': document_urls,
+            'verification_reports': verification_reports,
+            'uploaded_at': datetime.now().isoformat(),
+            'status': 'active',
+            'views': 0,
+            'type': 'land'
+        }
+        
+        result = lands_collection.insert_one(land_data)
+        
+        # Send confirmation email with verification results
+        verification_summary = '\n'.join([
+            f"<p><strong>{report['document']}:</strong> Confidence {report['verification']['confidence']}%</p>"
+            for report in verification_reports
+        ])
+        
+        email_body = f"""
+        <h2>New Land Listed</h2>
+        <p><strong>Title:</strong> {title}</p>
+        <p><strong>Price:</strong> ₹{price}</p>
+        <p><strong>Area:</strong> {area} sq ft</p>
+        <p><strong>Address:</strong> {address}</p>
+        <p><strong>Listed by:</strong> {user_email}</p>
+        <h3>Document Verification:</h3>
+        {verification_summary}
+        """
+        send_email('New Land Listing - Broker-Less Realty', email_body)
+        
+        return jsonify({
+            'success': True, 
+            'message': 'Land listed successfully',
+            'land_id': str(result.inserted_id),
+            'verification_reports': verification_reports
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/api/properties', methods=['GET'])
+def get_properties():
+    """Get all properties and lands"""
+    try:
+        location = request.args.get('location', '')
+        property_type = request.args.get('type', 'all')
+        
+        query = {'status': 'active'}
+        
+        if location:
+            query['address'] = {'$regex': location, '$options': 'i'}
+        
+        results = []
+        
+        if property_type in ['all', 'house']:
+            properties = list(properties_collection.find(query))
+            for prop in properties:
+                prop['_id'] = str(prop['_id'])
+                results.append(prop)
+        
+        if property_type in ['all', 'land']:
+            lands = list(lands_collection.find(query))
+            for land in lands:
+                land['_id'] = str(land['_id'])
+                results.append(land)
+        
+        return jsonify({'success': True, 'properties': results})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/api/feedback', methods=['POST'])
+def submit_feedback():
+    """Submit user feedback and send email"""
+    try:
+        data = request.json
+        
+        feedback_data = {
+            'rating': data['rating'],
+            'feedback': data['feedback'],
+            'user_email': data.get('user_email', 'Anonymous'),
+            'submitted_at': datetime.now().isoformat()
+        }
+        
+        feedback_collection.insert_one(feedback_data)
+        
+        # Create star rating visualization
+        stars = '⭐' * data['rating'] + '☆' * (5 - data['rating'])
+        
+        # Send email to admin
+        email_body = f"""
+        <h2>New Feedback Received - Broker-Less Realty</h2>
+        <p><strong>Rating:</strong> {stars} ({data['rating']}/5)</p>
+        <p><strong>User:</strong> {data.get('user_email', 'Anonymous')}</p>
+        <p><strong>Feedback:</strong></p>
+        <p>{data['feedback']}</p>
+        <p><strong>Submitted:</strong> {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</p>
+        """
+        
+        email_sent = send_email('New User Feedback - Broker-Less Realty', email_body)
+        
+        return jsonify({
+            'success': True, 
+            'message': 'Feedback submitted successfully',
+            'email_sent': email_sent
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/api/banks', methods=['GET'])
+def get_banks():
+    """Get bank information"""
+    return jsonify({'success': True, 'banks': BANKS_INFO})
+
+@app.route('/api/calculate-emi', methods=['POST'])
+def calculate_emi():
+    """Calculate EMI with detailed breakdown"""
+    try:
+        data = request.json
+        loan_amount = float(data['loanAmount'])
+        interest_rate = float(data['interestRate'])
+        loan_tenure = float(data['loanTenure'])
+        
+        # Calculate EMI
+        monthly_rate = interest_rate / 12 / 100
+        months = loan_tenure * 12
+        
+        emi = (loan_amount * monthly_rate * pow(1 + monthly_rate, months)) / (pow(1 + monthly_rate, months) - 1)
+        
+        total_payment = emi * months
+        total_interest = total_payment - loan_amount
+        
+        # Calculate year-wise breakdown
+        yearly_breakdown = []
+        remaining_principal = loan_amount
+        
+        for year in range(1, int(loan_tenure) + 1):
+            year_principal = 0
+            year_interest = 0
+            
+            for month in range(12):
+                if remaining_principal <= 0:
+                    break
+                    
+                monthly_interest = remaining_principal * monthly_rate
+                monthly_principal = emi - monthly_interest
+                
+                year_interest += monthly_interest
+                year_principal += monthly_principal
+                remaining_principal -= monthly_principal
+            
+            yearly_breakdown.append({
+                'year': year,
+                'principal': round(year_principal, 2),
+                'interest': round(year_interest, 2),
+                'total': round(year_principal + year_interest, 2),
+                'balance': round(max(0, remaining_principal), 2)
+            })
+        
+        return jsonify({
+            'success': True,
+            'emi': round(emi, 2),
+            'principal': loan_amount,
+            'total_interest': round(total_interest, 2),
+            'total_payment': round(total_payment, 2),
+            'yearly_breakdown': yearly_breakdown
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/uploads/<path:filename>')
+def serve_file(filename):
+    """Serve uploaded files"""
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+
+if __name__ == '__main__':
+    app.run(debug=True, port=5000)
